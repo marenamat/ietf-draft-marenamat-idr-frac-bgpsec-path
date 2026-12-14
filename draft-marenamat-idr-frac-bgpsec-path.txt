@@ -4,11 +4,11 @@
 
 WG Working Group                                              Y. N. Here
 Internet-Draft                                    Your Organization Here
-Intended status: Informational                          14 December 2026
+Intended status: Standards Track                        14 December 2026
 Expires: 17 June 2027
 
 
-                           TODO - Your title
+                   Fractional path segments in BGPsec
                   draft-todo-yourname-protocol-latest
 
 Abstract
