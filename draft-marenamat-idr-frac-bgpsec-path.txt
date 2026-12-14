@@ -2,8 +2,8 @@
 
 
 
-Inter-Domain Routing                                          M. Matějka
-Internet-Draft                                    Your Organization Here
+Inter-Domain Routing                                          M. Matejka
+Internet-Draft                                                    CZ.NIC
 Intended status: Standards Track                        14 December 2026
 Expires: 17 June 2027
 
@@ -13,7 +13,13 @@ Expires: 17 June 2027
 
 Abstract
 
-   TODO Abstract
+   The technique of repeating one's own AS number inside the AS_PATH
+   attribute is too coarse in some cases, and is prone to subsequent
+   deletion further on the way.
+
+   This document updates RFC 8205 by defining an extension for the
+   BGPsec_PATH attribute allowing to interpret the pCount field as a
+   non-integer value.
 
 About This Document
 
@@ -69,15 +75,45 @@ Table of Contents
 
    1.  Introduction
    2.  Conventions and Definitions
-   3.  Security Considerations
-   4.  IANA Considerations
-   5.  Normative References
+   3.  Update to the BGPsec_PATH Attribute
+     3.1.  Backwards compatibility
+     3.2.  Reconstructing the AS_PATH attribute
+   4.  Deployment Considerations
+   5.  Security Considerations
+   6.  IANA Considerations
+   7.  References
+     7.1.  Normative References
+     7.2.  Informative References
    Acknowledgments
    Author's Address
 
 1.  Introduction
 
-   TODO Introduction
+   There has always been an operational need to signal the external
+   priority of a certain path, transitively through multiple further
+   autonomous systems.  This has been traditionally achieved by
+   duplicating the own ASN multiple times inside the AS_PATH attribute,
+   often called Path Stuffing.
+
+   Stuffed paths are often prone to hijacking by shorter paths.  That
+   is, fortunately, becoming a solved problem by deploying ROA [RFC6483]
+   and ASPA [I-D.sidrops-aspa-verification].
+
+   It is also prone to getting unstuffed by subsequent route
+   manipulation.  This can be fixed by deploying BGPsec [RFC8205].
+
+   The problem solved by this extension is that the best path selection
+   defined in Section 9.1.2.2 of [RFC4271] simply counts how many AS
+   numbers are in the AS_SEQUENCE segments of the AS_PATH attribute,
+   which is an integer.  Therefore, when an UPDATE is being sent to an
+   external neighbor, the speaker may only prepend itself once, or
+   multiple times, which is basically equivalent to more whole
+   autonomous systems being on the way.
+
+   The BGPsec_PATH attribute Section 3 of [RFC8205] already has a one-
+   byte field pCount which holds the number of ASN present.  This
+   document defines an extension allowing a finer resolution of the
+   pCount value.
 
 2.  Conventions and Definitions
 
@@ -87,15 +123,115 @@ Table of Contents
    BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
-3.  Security Considerations
+3.  Update to the BGPsec_PATH Attribute
 
-   TODO Security
+   This document defines a flag, called "Fractional pCount".  When this
+   flag is set in the Secure_Path segment of the BGPsec_PATH attribute,
+   the pCount consists of three bits of an exponent and five bits of a
+   mantissa.
 
-4.  IANA Considerations
+   +----------+
+   | EEEMMMMM |
+   +----------+
 
-   This document has no IANA actions.
+   The value of the pCount is then:
 
-5.  Normative References
+   1 + (M-1) * 2^(E-2)
+
+   This formula may produce values lesser than one.  The implementation
+   MUST correctly implement these cases.  It is NOT RECOMMENDED to set
+   these values.  It is also NOT RECOMMENDED to use the Fractional
+   pCount representation for integer values of pCount.
+
+   For the purposes of best path selection, the sum of all pCount values
+   in the BGPsec_PATH attribute shall be used in the comparison instead
+   of the length of the reconstructed AS_PATH, i.e. in the words of
+   Section 9.1.2.2 of [RFC4271], remove from consideration all routes
+   that are not tied for having the smallest value of TotalCount which
+   is either the number of AS numbers present in their AS_PATH
+   attributes, where AS_SET counts as one, or the sum of all pCount
+   values in their BGPsec_PATH attributes.
+
+   Subsequently, in the validation algorithm in Section 5.2 of
+   [RFC8205], the step 7 is updated: If the UPDATE message was received
+   from a peer that is not expected to set pCount<1, then check to
+   ensure that the pCount field in the most recently added Secure_Path
+   Segment is at least 1.
+
+3.1.  Backwards compatibility
+
+   Whenever the Fractional pCount flag is not known by the BGP speaker,
+   the received pCount is interpreted as an integer.  The bit format is
+   therefore deliberately constructed so that Fractional pCount values
+   reinterpreted as an integer between 1 to 31 have adequate values:
+
+                         +=========+============+
+                         | Integer | Fractional |
+                         +=========+============+
+                         | 1       | 1          |
+                         +---------+------------+
+                         | 2       | 1 + 1/4    |
+                         +---------+------------+
+                         | 3       | 1 + 2/4    |
+                         +---------+------------+
+                         | ...     | ...        |
+                         +---------+------------+
+                         | 30      | 8 + 1/4    |
+                         +---------+------------+
+                         | 31      | 8 + 2/4    |
+                         +---------+------------+
+
+                                 Table 1
+
+   If there are multiple possible representations of the same value, the
+   implementations SHOULD use that one with the lowest possible
+   exponent.
+
+3.2.  Reconstructing the AS_PATH attribute
+
+   It is not possible to reconstruct the AS_PATH attribute exactly when
+   using fractional pCount.  It is possible, though, to reconstruct the
+   attribute approximately.
+
+   1.  TotalCount value is calculated as the sum of pCount values of all
+       Secure_Path Segments.
+
+   2.  All Secure_Path Segments with pCount < 1 are removed.
+
+   3.  All remaining pCount values are rounded down to the nearest
+       integer value.
+
+   4.  The process described in Section 4.4 of [RFC8205] is used.
+
+   5.  The first AS Number in the AS_PATH is repeatedly prepended to the
+       AS_PATH, until the length of the AS_PATH is at least TotalCount.
+
+   This approach keeps all the AS Numbers in the path which would have
+   otherwise been in the path, and all the rounded-down fractional parts
+   are fixed by the repeated prepends.
+
+4.  Deployment Considerations
+
+   Whenever any BGP speaker sets a pCount value lesser than one, this
+   value MUST be expected to not appear in the reconstructed AS_PATH.
+   Therefore, it will not participate in AS Path Validation
+   [I-D.sidrops-aspa-verification] and Route Origin Validation
+   [RFC6483].  Appropriate precaution must be taken in such cases when
+   publishing data into the RPKI.
+
+5.  Security Considerations
+
+   There are none, the BGPsec principles stay the same.
+
+6.  IANA Considerations
+
+   IANA is hereby requested to assign a flag for the "Fractional pCount"
+   in the registry of BGPsec_Path Flags
+   (https://www.iana.org/assignments/rpki#bgpsec-path-flags).
+
+7.  References
+
+7.1.  Normative References
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -106,12 +242,35 @@ Table of Contents
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
 
+   [RFC8205]  Lepinski, M., Ed. and K. Sriram, Ed., "BGPsec Protocol
+              Specification", RFC 8205, DOI 10.17487/RFC8205, September
+              2017, <https://www.rfc-editor.org/rfc/rfc8205>.
+
+7.2.  Informative References
+
+   [I-D.sidrops-aspa-verification]
+              "*** BROKEN REFERENCE ***".
+
+   [RFC4271]  Rekhter, Y., Ed., Li, T., Ed., and S. Hares, Ed., "A
+              Border Gateway Protocol 4 (BGP-4)", RFC 4271,
+              DOI 10.17487/RFC4271, January 2006,
+              <https://www.rfc-editor.org/rfc/rfc4271>.
+
+   [RFC6483]  Huston, G. and G. Michaelson, "Validation of Route
+              Origination Using the Resource Certificate Public Key
+              Infrastructure (PKI) and Route Origin Authorizations
+              (ROAs)", RFC 6483, DOI 10.17487/RFC6483, February 2012,
+              <https://www.rfc-editor.org/rfc/rfc6483>.
+
 Acknowledgments
 
    TODO acknowledge.
 
 Author's Address
 
-   Maria Matějka
-   Your Organization Here
-   Email: mq@ucw.cz
+   Maria Matejka
+   CZ.NIC
+   Milesovska 1136/5
+   13000 Praha
+   Czechia
+   Email: maria.matejka@nic.cz, ietf.org@jmq.cz
