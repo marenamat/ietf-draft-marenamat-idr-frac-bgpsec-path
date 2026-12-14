@@ -2,14 +2,14 @@
 
 
 
-WG Working Group                                              Y. N. Here
+Inter-Domain Routing                                          M. Matějka
 Internet-Draft                                    Your Organization Here
 Intended status: Standards Track                        14 December 2026
 Expires: 17 June 2027
 
 
                    Fractional path segments in BGPsec
-                  draft-todo-yourname-protocol-latest
+              draft-marenamat-idr-frac-bgpsec-path-latest
 
 Abstract
 
@@ -20,16 +20,19 @@ About This Document
    This note is to be removed before publishing as an RFC.
 
    The latest revision of this draft can be found at
-   https://example.com/LATEST.  Status information for this document may
-   be found at https://datatracker.ietf.org/doc/draft-todo-yourname-
-   protocol/.
+   https://marenamat.github.io/ietf-draft-marenamat-idr-frac-bgpsec-
+   path/draft-marenamat-idr-frac-bgpsec-path.html.  Status information
+   for this document may be found at https://datatracker.ietf.org/doc/
+   draft-marenamat-idr-frac-bgpsec-path/.
 
-   Discussion of this document takes place on the WG Working Group
-   mailing list (mailto:WG@example.com), which is archived at
-   https://example.com/WG.
+   Discussion of this document takes place on the Inter-Domain Routing
+   Working Group mailing list (mailto:idr@ietf.org), which is archived
+   at https://mailarchive.ietf.org/arch/browse/idr/.  Subscribe at
+   https://www.ietf.org/mailman/listinfo/idr/.
 
    Source for this draft and an issue tracker can be found at
-   https://github.com/USER/REPO.
+   https://github.com/marenamat/ietf-draft-marenamat-idr-frac-bgpsec-
+   path.
 
 Status of This Memo
 
@@ -109,6 +112,6 @@ Acknowledgments
 
 Author's Address
 
-   Your Name Here
+   Maria Matějka
    Your Organization Here
-   Email: your.email@example.com
+   Email: mq@ucw.cz
