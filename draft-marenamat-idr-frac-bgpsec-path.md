@@ -8,19 +8,19 @@ number:
 date:
 consensus: true
 v: 3
-area: AREA
-workgroup: WG Working Group
+area: "Routing"
+workgroup: "Inter-Domain Routing"
 keyword:
  - next generation
  - unicorn
  - AI-native
 venue:
-  group: WG
-  type: Working Group
-  mail: WG@example.com
-  arch: https://example.com/WG
-  github: USER/REPO
-  latest: https://example.com/LATEST
+  group: "Inter-Domain Routing"
+  type: "Working Group"
+  mail: "idr@ietf.org"
+  arch: "https://mailarchive.ietf.org/arch/browse/idr/"
+  github: "marenamat/ietf-draft-marenamat-idr-frac-bgpsec-path"
+  latest: "https://marenamat.github.io/ietf-draft-marenamat-idr-frac-bgpsec-path/draft-marenamat-idr-frac-bgpsec-path.html"
 
 author:
  -
